@@ -1,17 +1,29 @@
-</> JavaScript
-async function pay(plan) {
-    const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
+import midtransClient from "midtrans-client";
+
+let snap = new midtransClient.Snap({
+    isProduction: false,
+    serverKey: process.env.MIDTRANS_SERVER_KEY,
+});
+
+export default async function handler(req, res) {
+    const { email, plan } = req.body;
+
+    const price = plan === "lifetime" ? 149000 : 99000;
+
+    const parameter = {
+        transaction_details: {
+            order_id: "ORDER-" + Date.now(),
+            gross_amount: price,
         },
-        body: JSON.stringify({
-            email: "user@email.com",
-            plan: plan,
-        }),
-    });
+        customer_details: {
+            email: email,
+        },
+    };
 
-    const data = await res.json();
-
-    window.snap.pay(data.token);
+    try {
+        const transaction = await snap.createTransaction(parameter);
+        res.json({ token: transaction.token });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 }
